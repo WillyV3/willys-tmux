@@ -2,9 +2,10 @@
 # Session switcher. Contract: prefix+s, type a few letters, Enter, you're there.
 # Enter on a name that matches nothing creates that session. ctrl-x asks "kill? y/n" in the
 # header and kills the highlighted session on y — you never leave the picker.
-# Runs in a throwaway tmux WINDOW, not a popup: popups are composited over the pane beneath
-# and repaint whenever it changes; a window has nothing beneath it. fzf keeps the mouse so
-# tmux doesn't drop the pane into copy-mode on a wheel event, but wheel scrolling is ignored.
+# Runs in a display-popup (no window is created, so it can't litter your session list or
+# leave you on a leftover window). fzf keeps the mouse so tmux doesn't drop the pane into
+# copy-mode on a wheel event, but wheel scrolling is ignored so a resting trackpad can't
+# scroll the list.
 # Colours come from the active Omarchy theme on every open.
 set -u
 
