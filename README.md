@@ -39,7 +39,7 @@ Default prefix is `Ctrl+b` unless you change it. Everything below assumes you kn
 
 ### Sessions workflow
 
-- `prefix + s` — opens a **popup session picker** (custom `session-switcher.sh` script). Shows each other session with its name, pane count, working directories, and running processes. Pick one, you're there. This is the single most-used shortcut in my setup.
+- `prefix + s` — opens a **popup session picker** (custom `session-switcher.sh`, built on fzf). Fuzzy search at the top; sessions listed most-recently-used first with window count and running programs; a live preview of the highlighted session's windows and panes. Enter switches. Type a name that matches nothing and press Enter to create that session. `ctrl-x` kills the highlighted one. Colours are read from the active Omarchy theme every time it opens. This is the single most-used shortcut in my setup.
 - `prefix + n` / `prefix + p` — next / previous session, for when you just want to cycle without opening the picker.
 - `prefix + t`, then `n` — **new named session** prompt. Creates a session with a name you type. I make one per project.
 
@@ -50,7 +50,7 @@ Tmux has a built-in `display-menu` that nobody uses because the syntax is ugly. 
 - `prefix + e` — **dotfiles menu**. Jump straight into editing `.bashrc`, `tmux.conf`, or the kitty config in a floating nvim popup. Closes cleanly when you exit.
 - `prefix + t` — **TUI apps menu**. Pops open a menu with numbered keys for launching my most-used terminal apps (todobi, vinw, slaygent, claude, gittui, opencode, crush). Each launches in a floating popup at a sensible size. Same menu has a "new session" option at the bottom.
 - `prefix + g` — **lazygit popup**. Opens lazygit over the current pane in a floating popup, scoped to the current directory. Closes back to your pane on exit. I use this constantly.
-- `prefix + b` — **background switcher menu** (omarchy-specific — switches the kitty terminal background image).
+- `prefix + b` — **next wallpaper** (omarchy-specific: runs `omarchy-theme-bg-next`).
 
 All menus are cancelable with `q` or escape.
 
@@ -130,3 +130,17 @@ The menu syntax and popup patterns are straight from the tmux man page — `man 
 ## License
 
 MIT. Take what's useful, change what isn't.
+
+## Omarchy theme integration
+
+`omarchy/tmux-chrome` is an Omarchy `theme-set` hook. It colours tmux's popups, messages,
+pane borders and copy-mode selection from the active theme (via `omarchy-theme-color`), and
+`tmux.conf` runs it once at server start so a fresh server is themed before the first switch.
+
+```bash
+omarchy hook install theme-set omarchy/tmux-chrome
+```
+
+`popup-style` is given a real background on purpose: with `bg=default` tmux treats popups as
+see-through and redraws the whole overlay on every status refresh, which visibly flickers when
+`status-interval` is 1 second.

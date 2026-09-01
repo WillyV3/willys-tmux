@@ -1,49 +1,34 @@
 #!/bin/bash
-# Enhanced tmux session switcher with gum/fzf
-# Shows: session name, window count, working directories, running processes
+# tmux session switcher: fuzzy search (fzf) with a live preview of each session.
+# Colours are read from the active Omarchy theme every time it opens, so it can't
+# drift from the rice. Enter on a name that matches nothing creates that session.
+#   enter   switch          ctrl-x  kill the highlighted session
+current=$(tmux display-message -p '#S')
 
-CURRENT_SESSION=$(tmux display-message -p '#S')
+list() { # name  N win  running programs   (most recently active first, current excluded)
+  tmux list-sessions -F $'#{session_activity}\t#{session_name}\t#{session_windows}' | sort -rn | cut -f2- |
+    while IFS=$'\t' read -r name wins; do
+      [[ $name == "$current" ]] && continue
+      procs=$(tmux list-panes -s -t "$name" -F '#{pane_current_command}' | grep -vxE 'bash|zsh|fish|sh' | sort -u | paste -sd, -)
+      printf '%-24s\e[2m%-7s %s\e[0m\n' "$name" "$wins win" "${procs//,/, }"
+    done
+}
+[[ $1 == --list ]] && { list; exit 0; }
 
-# Build session info
-sessions=()
-while IFS= read -r session; do
-    # Skip current session
-    [[ "$session" == "$CURRENT_SESSION" ]] && continue
+fg=$(omarchy-theme-color foreground)  accent=$(omarchy-theme-color accent)  muted=$(omarchy-theme-color muted)
+bg=$(omarchy-theme-color background)
+preview='tmux list-windows -t {1} -F "#{window_index}: #{window_name}"; echo; tmux list-panes -s -t {1} -F "  #{window_index}.#{pane_index}  #{pane_current_command}  #{pane_current_path}"'
 
-    # Get window count
-    window_count=$(tmux list-windows -t "$session" 2>/dev/null | wc -l)
+mapfile -t out < <(list | fzf --ansi --layout=reverse --delimiter='\s+' --print-query \
+  --prompt='  ' --pointer='▶' --info=inline-right --border=none \
+  --header='enter: switch   new name + enter: create   ctrl-x: kill' --header-first \
+  --preview="$preview" --preview-window='right,52%,border-left' \
+  --bind="ctrl-x:execute-silent(tmux kill-session -t {1})+reload($0 --list)" \
+  --color="fg:$fg,bg:-1,gutter:-1,hl:$accent,fg+:$bg,bg+:$accent,hl+:$bg:underline,info:$muted,prompt:$accent,pointer:$bg,header:$muted,border:$muted,preview-fg:$fg,preview-bg:-1")
 
-    # Get all unique working directories in this session
-    cwds=$(tmux list-panes -t "$session" -F "#{pane_current_path}" 2>/dev/null | sort -u | head -3)
-    cwd_line=$(echo "$cwds" | tr '\n' ', ' | sed 's/,$//' | sed 's/,/, /g')
-
-    # Get running processes (excluding shell)
-    procs=$(tmux list-panes -t "$session" -F "#{pane_current_command}" 2>/dev/null | grep -v -E '^(bash|zsh|fish|sh)$' | sort -u | tr '\n' ', ' | sed 's/,$//' | sed 's/,/, /g')
-
-    # Format: session_name | windows: N | cwd | processes
-    if [[ -n "$procs" ]]; then
-        sessions+=("$session │ $window_count win │ $cwd_line │ $procs")
-    else
-        sessions+=("$session │ $window_count win │ $cwd_line")
-    fi
-done < <(tmux list-sessions -F "#{session_name}" 2>/dev/null)
-
-# Exit if no other sessions
-if [[ ${#sessions[@]} -eq 0 ]]; then
-    echo "No other sessions available"
-    exit 0
-fi
-
-# Use gum if available, fallback to fzf
-if command -v gum &>/dev/null; then
-    header=$(gum style --align center $'\n'"$(printf '\U0000f0ec')  Switch to session  $(printf '\U0000f11a')"$'\n')
-    selected=$(printf '%s\n' "${sessions[@]}" | gum choose --cursor "  $(printf '\U0000f08e')  " --header "$header" --height 15 --padding "0 8")
-else
-    selected=$(printf '%s\n' "${sessions[@]}" | fzf --reverse --header "$(printf '\U0000f08e') Switch to session")
-fi
-
-# Extract session name (before first │)
-if [[ -n "$selected" ]]; then
-    session_name=$(echo "$selected" | sed 's/ │.*//')
-    tmux switch-client -t "$session_name"
+query=${out[0]} sel=${out[1]}
+if [[ -n $sel ]]; then
+  tmux switch-client -t "${sel%%[[:space:]]*}"
+elif [[ -n $query ]]; then
+  tmux new-session -d -s "$query" && tmux switch-client -t "$query"
 fi

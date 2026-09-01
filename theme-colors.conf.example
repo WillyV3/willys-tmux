@@ -1,9 +1,0 @@
-# Auto-generated from Omarchy theme
-# Optional: source this file in your tmux.conf for persistence across sessions
-
-set -g status-style "bg=#0f0f0f,fg=#eadccc"
-set -g pane-border-style "fg=#706a6a"
-set -g pane-active-border-style "fg=#ecb95c"
-set -g window-status-format "#[fg=#706a6a] #I #W "
-set -g window-status-current-format "#[fg=#ecb95c,bold] #I #W "
-set -g message-style "bg=#0f0f0f,fg=#ecb95c"
