@@ -1,34 +1,48 @@
 #!/bin/bash
-# tmux session switcher: fuzzy search (fzf) with a live preview of each session.
-# Colours are read from the active Omarchy theme every time it opens, so it can't
-# drift from the rice. Enter on a name that matches nothing creates that session.
-#   enter   switch          ctrl-x  kill the highlighted session
-current=$(tmux display-message -p '#S')
+# Session switcher. Contract: prefix+s, type a few letters, Enter, you're there.
+# Enter on a name that matches nothing creates that session. ctrl-x kills the highlighted one.
+# Runs in a throwaway tmux WINDOW, not a popup: popups are composited over the pane beneath
+# and repaint whenever it changes; a window has nothing beneath it. Mouse is off so a resting
+# trackpad can't scroll the list. Colours come from the active Omarchy theme on every open.
+set -u
 
-list() { # name  N win  running programs   (most recently active first, current excluded)
-  tmux list-sessions -F $'#{session_activity}\t#{session_name}\t#{session_windows}' | sort -rn | cut -f2- |
-    while IFS=$'\t' read -r name wins; do
-      [[ $name == "$current" ]] && continue
-      procs=$(tmux list-panes -s -t "$name" -F '#{pane_current_command}' | grep -vxE 'bash|zsh|fish|sh' | sort -u | paste -sd, -)
-      printf '%-24s\e[2m%-7s %s\e[0m\n' "$name" "$wins win" "${procs//,/, }"
+die() { tmux display-message "session-switcher: $*"; exit 1; }
+command -v fzf >/dev/null || die "fzf is not installed"
+
+here=$(tmux display-message -p '#S')
+
+# name  N win  programs — most recently active first, this session excluded, one tmux call.
+sessions() {
+  tmux list-panes -a -F $'#{session_activity}\t#{session_name}\t#{session_windows}\t#{pane_current_command}' |
+    awk -F'\t' -v here="$here" '
+      $2 == here            { next }
+      !($4 ~ /^(bash|zsh|fish|sh)$/) && !seen[$2, $4]++ { prog[$2] = prog[$2] (prog[$2] ? ", " : "") $4 }
+                            { act[$2] = $1; win[$2] = $3 }
+      END { for (s in act) printf "%s\t%s\t%s\t%s\n", act[s], s, win[s], prog[s] }' |
+    sort -rn | cut -f2- |
+    while IFS=$'\t' read -r name wins progs; do
+      printf '%-24s\e[2m%-7s %s\e[0m\n' "$name" "$wins win" "$progs"
     done
 }
-[[ $1 == --list ]] && { list; exit 0; }
+[[ ${1:-} == --list ]] && { sessions; exit 0; }
 
-fg=$(omarchy-theme-color foreground)  accent=$(omarchy-theme-color accent)  muted=$(omarchy-theme-color muted)
-bg=$(omarchy-theme-color background)
-preview='tmux list-windows -t {1} -F "#{window_index}: #{window_name}"; echo; tmux list-panes -s -t {1} -F "  #{window_index}.#{pane_index}  #{pane_current_command}  #{pane_current_path}"'
+color() { omarchy-theme-color "$1"; }
+fg=$(color foreground) bg=$(color background) accent=$(color accent) muted=$(color muted)
 
-mapfile -t out < <(list | fzf --ansi --layout=reverse --delimiter='\s+' --print-query \
-  --prompt='  ' --pointer='▶' --info=inline-right --border=none \
+preview='tmux list-windows -t {1} -F "#{window_index}: #{window_name}"; echo
+         tmux list-panes -s -t {1} -F "  #{window_index}.#{pane_index}  #{pane_current_command}  #{pane_current_path}"'
+
+mapfile -t out < <(sessions | fzf --ansi --no-mouse --layout=reverse --delimiter='\s+' --print-query \
+  --margin=8%,12% --border=rounded --border-label='  sessions ' --border-label-pos=3 \
+  --prompt='  ' --pointer='▶' --info=inline-right \
   --header='enter: switch   new name + enter: create   ctrl-x: kill' --header-first \
   --preview="$preview" --preview-window='right,52%,border-left' \
   --bind="ctrl-x:execute-silent(tmux kill-session -t {1})+reload($0 --list)" \
-  --color="fg:$fg,bg:-1,gutter:-1,hl:$accent,fg+:$bg,bg+:$accent,hl+:$bg:underline,info:$muted,prompt:$accent,pointer:$bg,header:$muted,border:$muted,preview-fg:$fg,preview-bg:-1")
+  --color="fg:$fg,bg:-1,gutter:-1,hl:$accent,fg+:$bg,bg+:$accent,hl+:$bg:underline,info:$muted,prompt:$accent,pointer:$bg,header:$muted,border:$accent,label:$accent,preview-fg:$fg,preview-bg:-1")
 
-query=${out[0]} sel=${out[1]}
-if [[ -n $sel ]]; then
-  tmux switch-client -t "${sel%%[[:space:]]*}"
+query=${out[0]:-} pick=${out[1]:-}
+if [[ -n $pick ]]; then
+  tmux switch-client -t "${pick%%[[:space:]]*}"
 elif [[ -n $query ]]; then
   tmux new-session -d -s "$query" && tmux switch-client -t "$query"
 fi

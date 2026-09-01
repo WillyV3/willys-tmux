@@ -3,14 +3,11 @@
 # Quattro's omarchy-theme-set-tmux syncs window fg/bg, cursor and the pane palette
 # but not popups, messages, pane borders or copy-mode selection. tmux.conf also
 # runs this at server start so a fresh server is themed before the first switch.
-# popup-style must have a REAL bg: with bg=default tmux treats popups as see-through and
-# redraws the whole overlay on every status refresh (3x/s with status-interval 1 + #() widgets),
-# which flickers the top rows in ghostty. Measured 2026-09-01: 10/31 frames vs 1/31 opaque.
 tmux show -g >/dev/null 2>&1 || exit 0  # server up? (works before any session exists)
 accent=$(omarchy-theme-color accent) muted=$(omarchy-theme-color muted)
 bg=$(omarchy-theme-color background)
 tmux set -g popup-border-style "fg=$accent" \; \
-  set -g popup-style "bg=$bg" \; \
+  set -g popup-style "bg=default" \; \
   set -g message-style "fg=$accent,bg=default" \; \
   set -g message-command-style "fg=$accent,bg=default" \; \
   set -g pane-active-border-style "fg=$accent" \; \

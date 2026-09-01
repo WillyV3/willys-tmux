@@ -39,7 +39,7 @@ Default prefix is `Ctrl+b` unless you change it. Everything below assumes you kn
 
 ### Sessions workflow
 
-- `prefix + s` — opens a **popup session picker** (custom `session-switcher.sh`, built on fzf). Fuzzy search at the top; sessions listed most-recently-used first with window count and running programs; a live preview of the highlighted session's windows and panes. Enter switches. Type a name that matches nothing and press Enter to create that session. `ctrl-x` kills the highlighted one. Colours are read from the active Omarchy theme every time it opens. This is the single most-used shortcut in my setup.
+- `prefix + s` — opens the **session picker** (custom `session-switcher.sh`, built on fzf) in a throwaway window — not a popup, so nothing underneath it repaints. Fuzzy search at the top; sessions listed most-recently-used first with window count and running programs; a live preview of the highlighted session's windows and panes. Enter switches. Type a name that matches nothing and press Enter to create that session. `ctrl-x` kills the highlighted one. Colours are read from the active Omarchy theme every time it opens. This is the single most-used shortcut in my setup.
 - `prefix + n` / `prefix + p` — next / previous session, for when you just want to cycle without opening the picker.
 - `prefix + t`, then `n` — **new named session** prompt. Creates a session with a name you type. I make one per project.
 
@@ -141,6 +141,3 @@ pane borders and copy-mode selection from the active theme (via `omarchy-theme-c
 omarchy hook install theme-set omarchy/tmux-chrome
 ```
 
-`popup-style` is given a real background on purpose: with `bg=default` tmux treats popups as
-see-through and redraws the whole overlay on every status refresh, which visibly flickers when
-`status-interval` is 1 second.
