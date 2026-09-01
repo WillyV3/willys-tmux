@@ -1,6 +1,7 @@
 #!/bin/bash
 # Session switcher. Contract: prefix+s, type a few letters, Enter, you're there.
-# Enter on a name that matches nothing creates that session. ctrl-x kills the highlighted one.
+# Enter on a name that matches nothing creates that session. ctrl-x kills the highlighted one
+# after a y/N confirmation.
 # Runs in a throwaway tmux WINDOW, not a popup: popups are composited over the pane beneath
 # and repaint whenever it changes; a window has nothing beneath it. Mouse is off so a resting
 # trackpad can't scroll the list. Colours come from the active Omarchy theme on every open.
@@ -35,9 +36,9 @@ preview='tmux list-windows -t {1} -F "#{window_index}: #{window_name}"; echo
 mapfile -t out < <(sessions | fzf --ansi --no-mouse --layout=reverse --delimiter='\s+' --print-query \
   --margin=8%,12% --border=rounded --border-label='  sessions ' --border-label-pos=3 \
   --prompt='  ' --pointer='▶' --info=inline-right \
-  --header='enter: switch   new name + enter: create   ctrl-x: kill' --header-first \
+  --header='enter: switch   new name + enter: create   ctrl-x: kill (confirms)' --header-first \
   --preview="$preview" --preview-window='right,52%,border-left' \
-  --bind="ctrl-x:execute-silent(tmux kill-session -t {1})+reload($0 --list)" \
+  --bind="ctrl-x:execute(printf '\\nkill session {1}? [y/N] '; read -rn1 yn; [[ \$yn == [yY] ]] && tmux kill-session -t {1})+reload($0 --list)" \
   --color="fg:$fg,bg:-1,gutter:-1,hl:$accent,fg+:$bg,bg+:$accent,hl+:$bg:underline,info:$muted,prompt:$accent,pointer:$bg,header:$muted,border:$accent,label:$accent,preview-fg:$fg,preview-bg:-1")
 
 query=${out[0]:-} pick=${out[1]:-}
