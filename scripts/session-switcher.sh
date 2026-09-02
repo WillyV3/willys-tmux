@@ -52,7 +52,9 @@ mapfile -t out < <(sessions | fzf --ansi --layout=reverse --delimiter='\s+' --nt
 
 query=${out[0]:-} pick=${out[1]:-}
 if [[ -n $pick ]]; then
-  set -- $pick; tmux switch-client -t "$2"     # $1 is the icon
+  name=${pick#"${pick%%[![:space:]]*}"}   # drop leading spaces
+  name=${name%%[[:space:]]*}              # keep the first token = session name
+  tmux switch-client -t "$name"
 elif [[ -n $query ]]; then
   tmux new-session -d -s "$query" && tmux switch-client -t "$query"
 fi
