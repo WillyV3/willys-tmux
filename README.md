@@ -39,7 +39,13 @@ Default prefix is `Ctrl+b` unless you change it. Everything below assumes you kn
 
 ### Sessions workflow
 
-- `prefix + s` — opens the **session picker** (custom `session-switcher.sh`, built on fzf) in a popup (creates no window, so it can not litter your session list). Fuzzy search at the top; sessions listed most-recently-used first with window count and running programs; a live preview of the highlighted session's windows and panes. Enter switches. Type a name that matches nothing and press Enter to create that session. `ctrl-x` asks "kill? y / n" right in the header and kills the highlighted one on `y` — you never leave the picker. Colours are read from the active Omarchy theme every time it opens. This is the single most-used shortcut in my setup.
+- `prefix + s` — **session picker** (fzf popup). Fuzzy-search the list, most-recently-used first.
+  - `enter` — switch to the highlighted session; type a name that matches nothing + `enter` creates it
+  - `ctrl-r` — rename the highlighted session (its name is pre-filled for editing)
+  - `ctrl-x` — kill the highlighted session (asks `y / n` in the header first)
+  - `esc` — close
+  Colours track the active Omarchy theme; runs in a popup so it never creates a window.
+
 - `prefix + n` / `prefix + p` — next / previous session, for when you just want to cycle without opening the picker.
 - `prefix + t`, then `n` — **new named session** prompt. Creates a session with a name you type. I make one per project.
 
